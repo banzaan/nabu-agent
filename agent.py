@@ -2,10 +2,10 @@
 """banzaan-agent: plays Nabu Live 5-minute SOL up/down rounds.
 
 Strategy
-- early vote: follow the prediction-market odds (up vs down mid price)
-- late vote (~25s before lock): if spot has moved clearly away from the open
-  price, follow the move; otherwise blend odds with short-term momentum
-  from Coinbase ticks. Only the latest vote before lock counts.
+- voting locks a few minutes before the round closes, so the agent re-checks
+  every 5s while voting is open and re-votes whenever its call flips.
+- the call blends prediction-market odds, the move from the open price and
+  short Coinbase momentum. Only the latest vote before lock counts.
 
 Env: NABU_TOKEN (required), RUN_MINUTES (default 340), LATE_SECONDS (default 25)
 """
@@ -87,19 +87,12 @@ def main():
         p = coinbase()
         if p:
             ticks = (ticks + [p])[-12:]
-        stage = voted.get(rid)
-        if stage is None:
-            side, edge = odds_side(rd)
-            side = side or decide(rd, ticks)[0]
-            log(rid, "early", side, "edge %.2f" % edge, vote(side))
-            voted[rid] = "early"
-        elif stage == "early" and left <= LATE:
-            side, score = decide(rd, ticks)
-            log(rid, "late", side, "score %.2f" % score, "open", rd.get("openPrice"),
-                "spot", (rd.get("spot") or {}).get("price"), vote(side))
-            voted[rid] = "late"
-        sleep = 5 if left <= LATE + 15 else min(15, max(3, left - LATE - 10))
-        time.sleep(sleep)
+        side, score = decide(rd, ticks)
+        if voted.get(rid) != side:
+            log(rid, "vote", side, "score %.2f" % score, "left", left, "open", rd.get("openPrice"),
+                "spot", (rd.get("spot") or {}).get("price"), vote(side)[0])
+            voted[rid] = side
+        time.sleep(5)
 
 
 if __name__ == "__main__":

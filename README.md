@@ -4,8 +4,7 @@ an AI agent that plays Nabu Live 5-minute SOL up/down rounds (https://nabulines.
 
 ## how it votes
 
-- early vote: follows the prediction market odds
-- late vote (about 25s before lock): blends the move from the open price, the odds and short Coinbase momentum
+- re-checks every 5s while voting is open and re-votes when its call flips (voting locks a few minutes before close)
 
 only the latest vote before lock counts.
 
