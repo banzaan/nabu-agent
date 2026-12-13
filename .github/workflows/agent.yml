@@ -1,0 +1,25 @@
+name: banzaan-agent
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nabu-agent
+  cancel-in-progress: true
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 359
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: play rounds
+        env:
+          NABU_TOKEN: ${{ secrets.NABU_TOKEN }}
+          RUN_MINUTES: "352"
+        run: python agent.py
